@@ -1,11 +1,1802 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="scroll-smooth">
 <head>
-  <meta charset="UTF-8">
-  <title>My Website</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dr. Julian Vance | Research Astronomer</title>
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Google Fonts: Inter (body), Newsreader (understated serif headings), JetBrains Mono (coordinates/metadata) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@300;400;500&family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                        serif: ['Newsreader', 'Georgia', 'serif'],
+                        mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
+                    },
+                    colors: {
+                        cosmos: {
+                            950: '#050811',
+                            900: '#070b14',
+                            800: '#0d1424',
+                            700: '#152038',
+                        },
+                        starlight: {
+                            blue: '#93c5fd',
+                            indigo: '#818cf8',
+                            amber: '#fcd34d',
+                            slate: '#cbd5e1',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Base dark aesthetic */
+        html, body {
+            background-color: #050811;
+            color: #e2e8f0;
+            overflow-x: hidden;
+        }
+
+        /* Fixed full-viewport starfield canvas */
+        #starfield-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 0;
+            pointer-events: none;
+            background: radial-gradient(ellipse at 50% 0%, #0b1224 0%, #070b14 45%, #050811 100%);
+        }
+
+        /* Subtle translucent card surface */
+        .astro-card {
+            background: rgba(9, 14, 26, 0.62);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(148, 163, 184, 0.14);
+            transition: border-color 0.3s ease, background-color 0.3s ease, transform 0.3s ease;
+        }
+        .astro-card:hover {
+            border-color: rgba(147, 197, 253, 0.32);
+            background: rgba(12, 19, 36, 0.72);
+        }
+
+        /* Glass navbar */
+        .astro-nav {
+            background: rgba(5, 8, 17, 0.72);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border-bottom: 1px solid rgba(148, 163, 184, 0.10);
+        }
+
+        /* Ensure anchored sections clear fixed navbar */
+        section[id] {
+            scroll-margin-top: 5.5rem;
+        }
+
+        /* Animated Hamburger Menu lines */
+        .hamburger-line {
+            display: block;
+            width: 22px;
+            height: 1.5px;
+            background-color: #e2e8f0;
+            transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease, background-color 0.2s ease;
+            transform-origin: center;
+        }
+        #menu-toggle[aria-expanded="true"] .hamburger-line:nth-child(1) {
+            transform: translateY(6.5px) rotate(45deg);
+            background-color: #93c5fd;
+        }
+        #menu-toggle[aria-expanded="true"] .hamburger-line:nth-child(2) {
+            opacity: 0;
+            transform: scaleX(0.4);
+        }
+        #menu-toggle[aria-expanded="true"] .hamburger-line:nth-child(3) {
+            transform: translateY(-6.5px) rotate(-45deg);
+            background-color: #93c5fd;
+        }
+
+        /* Slide-over drawer animation */
+        #nav-drawer {
+            transform: translateX(100%);
+            transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+            background: rgba(7, 11, 20, 0.94);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-left: 1px solid rgba(148, 163, 184, 0.14);
+        }
+        #nav-drawer.open {
+            transform: translateX(0);
+        }
+        #drawer-backdrop {
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.32s ease;
+        }
+        #drawer-backdrop.open {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        /* View transition fade */
+        .page-view {
+            display: none;
+            opacity: 0;
+            transform: translateY(8px);
+            transition: opacity 0.4s ease, transform 0.4s ease;
+        }
+        .page-view.active {
+            display: block;
+        }
+        .page-view.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Lightbox */
+        #lightbox-modal {
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.28s ease;
+            background: rgba(3, 6, 13, 0.92);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+        }
+        #lightbox-modal.open {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        /* Custom subtle scrollbar */
+        ::-webkit-scrollbar { width: 7px; }
+        ::-webkit-scrollbar-track { background: #050811; }
+        ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #334155; }
+
+        /* Toast notification */
+        #toast {
+            transform: translateY(16px);
+            opacity: 0;
+            pointer-events: none;
+            transition: transform 0.28s ease, opacity 0.28s ease;
+        }
+        #toast.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+    </style>
 </head>
-<body>
-  <h1>Hello, world!</h1>
-  <p>My free site is live on GitHub Pages.</p>
+<body class="antialiased selection:bg-blue-400/30 selection:text-blue-100">
+
+    <!-- =================================================================
+         STATIONARY TWINKLING + SCROLL-PARALLAX STARFIELD CANVAS
+         ================================================================= -->
+    <canvas id="starfield-canvas" aria-hidden="true"></canvas>
+
+    <!-- Main UI Layer above Canvas -->
+    <div class="relative z-10 min-h-screen flex flex-col">
+
+        <!-- =================================================================
+             FIXED TOP NAVIGATION BAR
+             ================================================================= -->
+        <header class="astro-nav fixed top-0 left-0 right-0 z-40">
+            <div class="max-w-6xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between">
+                <!-- Left: Astronomer Wordmark -->
+                <a href="#home" data-nav="home" class="group flex items-center gap-2.5 text-slate-100 hover:text-white transition-colors focus:outline-none">
+                    <!-- Minimal reticle/star SVG mark -->
+                    <svg class="w-5 h-5 text-blue-300 transition-transform duration-500 group-hover:rotate-45" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+                        <circle cx="12" cy="12" r="5" stroke-opacity="0.65"></circle>
+                        <path d="M12 2v5M12 17v5M2 12h5M17 12h5" stroke-linecap="round"></path>
+                        <circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"></circle>
+                    </svg>
+                    <span class="font-serif text-lg sm:text-xl tracking-tight">Dr. Julian Vance</span>
+                </a>
+
+                <!-- Center/Right: Desktop Section Links + Always-Visible Hamburger -->
+                <div class="flex items-center gap-6 lg:gap-8">
+                    <nav class="hidden md:flex items-center gap-7 text-sm text-slate-300" aria-label="Primary sections">
+                        <a href="#about" data-anchor="about" class="hover:text-blue-200 transition-colors">About</a>
+                        <a href="#research" data-anchor="research" class="hover:text-blue-200 transition-colors">Research</a>
+                        <a href="#publications" data-anchor="publications" class="hover:text-blue-200 transition-colors">Publications</a>
+                        <a href="#contact" data-anchor="contact" class="hover:text-blue-200 transition-colors">Contact</a>
+                    </nav>
+
+                    <!-- Hamburger Button (visible on ALL screen sizes) -->
+                    <button
+                        id="menu-toggle"
+                        type="button"
+                        aria-label="Open navigation menu"
+                        aria-expanded="false"
+                        aria-controls="nav-drawer"
+                        class="relative z-50 p-2.5 -mr-2 rounded-lg hover:bg-slate-800/60 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-400/50 flex flex-col justify-center items-center gap-[5px]"
+                    >
+                        <span class="hamburger-line"></span>
+                        <span class="hamburger-line"></span>
+                        <span class="hamburger-line"></span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Drawer Backdrop -->
+        <div id="drawer-backdrop" class="fixed inset-0 z-40 bg-black/60 backdrop-blur-[2px]" aria-hidden="true"></div>
+
+        <!-- Slide-Over Hamburger Navigation Drawer -->
+        <aside
+            id="nav-drawer"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Site navigation"
+            class="fixed top-0 right-0 bottom-0 z-50 w-full max-w-sm p-7 sm:p-9 flex flex-col justify-between overflow-y-auto"
+        >
+            <div>
+                <!-- Drawer Header -->
+                <div class="flex items-center justify-between pb-6 border-b border-slate-800/80">
+                    <span class="font-mono text-xs uppercase tracking-[0.22em] text-slate-400">Navigation</span>
+                    <button
+                        id="drawer-close"
+                        type="button"
+                        aria-label="Close navigation menu"
+                        class="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800/60 transition-colors focus:outline-none"
+                    >
+                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                            <path d="M18 6L6 18M6 6l12 12" stroke-linecap="round"/>
+                        </svg>
+                    </button>
+                </div>
+
+                <!-- Primary Requested Drawer Pages -->
+                <div class="mt-8 space-y-2">
+                    <p class="font-mono text-[11px] uppercase tracking-[0.2em] text-blue-300/80 mb-3 px-2">Explore</p>
+
+                    <a href="#photography" data-nav="photography" class="drawer-link group flex items-center justify-between p-3.5 rounded-xl hover:bg-slate-800/60 border border-transparent hover:border-slate-700/60 transition-all">
+                        <div>
+                            <div class="font-serif text-2xl text-slate-100 group-hover:text-blue-200 transition-colors">Photography</div>
+                            <div class="text-xs text-slate-400 mt-0.5">Astrophotography &amp; observatory gallery</div>
+                        </div>
+                        <span class="text-slate-500 group-hover:text-blue-300 group-hover:translate-x-0.5 transition-all" aria-hidden="true">→</span>
+                    </a>
+
+                    <a href="#journeys" data-nav="journeys" class="drawer-link group flex items-center justify-between p-3.5 rounded-xl hover:bg-slate-800/60 border border-transparent hover:border-slate-700/60 transition-all">
+                        <div>
+                            <div class="font-serif text-2xl text-slate-100 group-hover:text-blue-200 transition-colors">Journeys</div>
+                            <div class="text-xs text-slate-400 mt-0.5">Observing runs &amp; expedition logbook</div>
+                        </div>
+                        <span class="text-slate-500 group-hover:text-blue-300 group-hover:translate-x-0.5 transition-all" aria-hidden="true">→</span>
+                    </a>
+
+                    <a href="#outreach" data-nav="outreach" class="drawer-link group flex items-center justify-between p-3.5 rounded-xl hover:bg-slate-800/60 border border-transparent hover:border-slate-700/60 transition-all">
+                        <div>
+                            <div class="font-serif text-2xl text-slate-100 group-hover:text-blue-200 transition-colors">Outreach</div>
+                            <div class="text-xs text-slate-400 mt-0.5">Public talks, media &amp; stargazing</div>
+                        </div>
+                        <span class="text-slate-500 group-hover:text-blue-300 group-hover:translate-x-0.5 transition-all" aria-hidden="true">→</span>
+                    </a>
+                </div>
+
+                <!-- Secondary Divider & Home Section Links -->
+                <div class="mt-9 pt-7 border-t border-slate-800/80">
+                    <p class="font-mono text-[11px] uppercase tracking-[0.2em] text-slate-500 mb-3 px-2">Academic Profile</p>
+                    <div class="flex flex-col space-y-1 text-sm">
+                        <a href="#home" data-nav="home" class="drawer-link px-3 py-2 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/50 transition-colors">Overview / Home</a>
+                        <a href="#about" data-anchor="about" class="drawer-link px-3 py-2 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/50 transition-colors">About</a>
+                        <a href="#research" data-anchor="research" class="drawer-link px-3 py-2 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/50 transition-colors">Research</a>
+                        <a href="#publications" data-anchor="publications" class="drawer-link px-3 py-2 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/50 transition-colors">Publications</a>
+                        <a href="#contact" data-anchor="contact" class="drawer-link px-3 py-2 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/50 transition-colors">Contact</a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Drawer Footer Coordinate Note -->
+            <div class="pt-8 mt-8 border-t border-slate-800/60 font-mono text-[11px] text-slate-500 flex items-center justify-between">
+                <span>J2000 · Deep Sky</span>
+                <span class="flex items-center gap-1.5">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400/80"></span>
+                    Clear Sky
+                </span>
+            </div>
+        </aside>
+
+        <!-- =================================================================
+             MAIN CONTENT CONTAINER (SPA VIEWS)
+             ================================================================= -->
+        <main class="flex-1 pt-16">
+
+            <!-- =============================================================
+                 VIEW 1: HOME / OVERVIEW (#home)
+                 ============================================================= -->
+            <div id="view-home" class="page-view active visible">
+
+                <!-- HERO SECTION -->
+                <section class="min-h-[88vh] flex items-center px-5 sm:px-8 py-24 sm:py-32">
+                    <div class="max-w-4xl mx-auto w-full text-center">
+                        <p class="font-mono text-xs sm:text-sm tracking-[0.25em] uppercase text-blue-300/90 mb-6">
+                            Observational Astrophysics · Spectroscopy &amp; Surveys
+                        </p>
+                        <!-- EDIT: Replace with your name -->
+                        <h1 class="font-serif text-5xl sm:text-6xl md:text-7xl font-light text-slate-50 tracking-tight leading-[1.08] mb-5">
+                            Dr. Julian Vance
+                        </h1>
+                        <p class="text-base sm:text-lg text-slate-300/90 font-light mb-3">
+                            Research Astronomer · Observational Astrophysics
+                        </p>
+                        <p class="max-w-xl mx-auto text-sm sm:text-base text-slate-400 leading-relaxed mb-9">
+                            Studying high-redshift galaxy evolution, exoplanet atmospheres, and wide-field optical surveys from high-altitude observatories worldwide.
+                        </p>
+
+                        <!-- Subtle observatory coordinate line -->
+                        <p class="font-mono text-[11px] sm:text-xs text-slate-500 tracking-wider mb-10">
+                            Institute for Astrophysics &nbsp;·&nbsp; 47°10′N 19°18′E &nbsp;·&nbsp; Scroll to pan the sky ↓
+                        </p>
+
+                        <!-- Hero CTA Buttons -->
+                        <div class="flex flex-col sm:flex-row items-center justify-center gap-3.5">
+                            <a href="#research" data-anchor="research" class="w-full sm:w-auto px-7 py-3 rounded-full bg-slate-100 text-cosmos-950 font-medium text-sm hover:bg-blue-200 transition-colors">
+                                Explore Research
+                            </a>
+                            <a href="#contact" data-anchor="contact" class="w-full sm:w-auto px-7 py-3 rounded-full border border-slate-600/80 text-slate-200 text-sm hover:border-blue-300/70 hover:text-blue-200 bg-cosmos-900/40 backdrop-blur-sm transition-colors">
+                                Get in Touch
+                            </a>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ABOUT SECTION -->
+                <section id="about" class="py-24 sm:py-28 px-5 sm:px-8">
+                    <div class="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
+                        <!-- Portrait Placeholder Card (Swap SVG frame with <img> when ready) -->
+                        <div class="lg:col-span-4 max-w-sm mx-auto lg:mx-0 w-full">
+                            <div class="astro-card rounded-2xl p-3">
+                                <div class="relative aspect-[4/5] rounded-xl overflow-hidden bg-gradient-to-b from-cosmos-800 via-cosmos-900 to-cosmos-950 flex flex-col items-center justify-center border border-slate-800/80">
+                                    <!-- Minimal stylized astronomical portrait silhouette frame -->
+                                    <svg class="w-36 h-36 text-slate-600/80" viewBox="0 0 120 120" fill="none" aria-hidden="true">
+                                        <circle cx="60" cy="60" r="52" stroke="currentColor" stroke-width="0.6" stroke-dasharray="3 4" opacity="0.5"/>
+                                        <circle cx="60" cy="60" r="38" stroke="currentColor" stroke-width="0.6" opacity="0.35"/>
+                                        <circle cx="60" cy="44" r="15" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="0.9"/>
+                                        <path d="M28 98c4-18 16-28 32-28s28 10 32 28" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="0.9" stroke-linecap="round"/>
+                                        <circle cx="96" cy="28" r="1.8" fill="#93c5fd"/>
+                                        <circle cx="24" cy="36" r="1.2" fill="#fcd34d" opacity="0.8"/>
+                                    </svg>
+                                    <span class="font-mono text-[10px] uppercase tracking-[0.2em] text-slate-500 mt-4">Portrait Placeholder</span>
+                                    <span class="font-mono text-[10px] text-slate-600 mt-1">Swap with photo (.jpg / .webp)</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Bio & Quick Academic Links -->
+                        <div class="lg:col-span-8">
+                            <p class="font-mono text-xs uppercase tracking-[0.22em] text-blue-300/80 mb-3">01 · About</p>
+                            <h2 class="font-serif text-3xl sm:text-4xl text-slate-50 mb-6">Mapping light from distant worlds and the early universe</h2>
+
+                            <!-- EDIT: Replace bio paragraphs with your own background -->
+                            <div class="space-y-4 text-slate-300/90 leading-relaxed text-[15px] sm:text-base max-w-2xl">
+                                <p>
+                                    I am a Research Astronomer and Postdoctoral Fellow at the <span class="text-slate-100">Institute for Astrophysics</span> (placeholder affiliation). My research combines high-resolution optical and near-infrared spectroscopy with wide-field imaging surveys to probe the physical conditions of distant galaxies and exoplanetary atmospheres.
+                                </p>
+                                <p>
+                                    Over the past eight years, I have led observing programs across major ground-based facilities and contributed to open-source calibration pipelines used by the broader observational community. I am equally committed to public outreach, dark-sky preservation, and documenting life at remote observatories through photography.
+                                </p>
+                            </div>
+
+                            <!-- Academic Profile Quick Links -->
+                            <div class="mt-8 flex flex-wrap gap-2.5">
+                                <a href="#" class="font-mono text-xs px-3.5 py-2 rounded-lg astro-card text-slate-200 hover:text-blue-200">ORCID ↗</a>
+                                <a href="#" class="font-mono text-xs px-3.5 py-2 rounded-lg astro-card text-slate-200 hover:text-blue-200">NASA ADS ↗</a>
+                                <a href="#" class="font-mono text-xs px-3.5 py-2 rounded-lg astro-card text-slate-200 hover:text-blue-200">Google Scholar ↗</a>
+                                <a href="#" class="font-mono text-xs px-3.5 py-2 rounded-lg astro-card text-slate-200 hover:text-blue-200">GitHub ↗</a>
+                                <a href="#" class="font-mono text-xs px-3.5 py-2 rounded-lg astro-card text-slate-200 hover:text-blue-200">arXiv ↗</a>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- RESEARCH SECTION -->
+                <section id="research" class="py-24 sm:py-28 px-5 sm:px-8">
+                    <div class="max-w-6xl mx-auto">
+                        <div class="max-w-2xl mb-12">
+                            <p class="font-mono text-xs uppercase tracking-[0.22em] text-blue-300/80 mb-3">02 · Research</p>
+                            <h2 class="font-serif text-3xl sm:text-4xl text-slate-50 mb-3">Core Research Areas</h2>
+                            <p class="text-slate-400 text-sm sm:text-base">Bridging ground-based spectroscopy, space telemetry, and reproducible data analysis.</p>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                            <!-- Card 1 -->
+                            <article class="astro-card rounded-2xl p-7 flex flex-col">
+                                <div class="w-10 h-10 rounded-xl bg-blue-500/10 border border-blue-400/20 flex items-center justify-center text-blue-300 mb-5">
+                                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                                        <ellipse cx="12" cy="12" rx="9" ry="3.8" transform="rotate(-24 12 12)"/>
+                                        <ellipse cx="12" cy="12" rx="9" ry="3.8" transform="rotate(24 12 12)" opacity="0.5"/>
+                                        <circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/>
+                                    </svg>
+                                </div>
+                                <h3 class="font-serif text-2xl text-slate-100 mb-2.5">High-Redshift Galaxies &amp; Spectroscopy</h3>
+                                <p class="text-sm text-slate-400 leading-relaxed flex-1">
+                                    Measuring star-formation histories, metallicity gradients, and nebular emission lines in galaxies observed during the first two billion years of cosmic time.
+                                </p>
+                                <div class="mt-5 pt-4 border-t border-slate-800/80 font-mono text-[11px] text-slate-400 flex flex-wrap gap-x-3 gap-y-1">
+                                    <span>IFU Spectroscopy</span>
+                                    <span>·</span>
+                                    <span>ISM</span>
+                                    <span>·</span>
+                                    <span>z &gt; 3</span>
+                                </div>
+                            </article>
+
+                            <!-- Card 2 -->
+                            <article class="astro-card rounded-2xl p-7 flex flex-col">
+                                <div class="w-10 h-10 rounded-xl bg-amber-400/10 border border-amber-300/20 flex items-center justify-center text-amber-200 mb-5">
+                                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                                        <circle cx="12" cy="12" r="6.5"/>
+                                        <path d="M4 16.5c3.5-2.5 12.5-2.5 16 0" opacity="0.65"/>
+                                        <circle cx="18.5" cy="6" r="1.2" fill="currentColor" stroke="none"/>
+                                    </svg>
+                                </div>
+                                <h3 class="font-serif text-2xl text-slate-100 mb-2.5">Exoplanet Atmospheric Characterization</h3>
+                                <p class="text-sm text-slate-400 leading-relaxed flex-1">
+                                    Using high-dispersion transmission spectroscopy to detect molecular species, constrain cloud decks, and map thermal profiles across transiting exoplanets.
+                                </p>
+                                <div class="mt-5 pt-4 border-t border-slate-800/80 font-mono text-[11px] text-slate-400 flex flex-wrap gap-x-3 gap-y-1">
+                                    <span>Transits</span>
+                                    <span>·</span>
+                                    <span>Biosignatures</span>
+                                    <span>·</span>
+                                    <span>NIR</span>
+                                </div>
+                            </article>
+
+                            <!-- Card 3 -->
+                            <article class="astro-card rounded-2xl p-7 flex flex-col">
+                                <div class="w-10 h-10 rounded-xl bg-indigo-400/10 border border-indigo-300/20 flex items-center justify-center text-indigo-300 mb-5">
+                                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                                        <path d="M4 18l5-5 4 3 7-9" stroke-linecap="round" stroke-linejoin="round"/>
+                                        <circle cx="4" cy="18" r="1.3" fill="currentColor" stroke="none"/>
+                                        <circle cx="9" cy="13" r="1.3" fill="currentColor" stroke="none"/>
+                                        <circle cx="13" cy="16" r="1.3" fill="currentColor" stroke="none"/>
+                                        <circle cx="20" cy="7" r="1.3" fill="currentColor" stroke="none"/>
+                                    </svg>
+                                </div>
+                                <h3 class="font-serif text-2xl text-slate-100 mb-2.5">Wide-Field Sky Surveys &amp; Pipelines</h3>
+                                <p class="text-sm text-slate-400 leading-relaxed flex-1">
+                                    Designing automated reduction, photometry, and anomaly-detection pipelines for multi-epoch optical surveys to identify rare transients and stellar streams.
+                                </p>
+                                <div class="mt-5 pt-4 border-t border-slate-800/80 font-mono text-[11px] text-slate-400 flex flex-wrap gap-x-3 gap-y-1">
+                                    <span>Python</span>
+                                    <span>·</span>
+                                    <span>Astrostat</span>
+                                    <span>·</span>
+                                    <span>Open Data</span>
+                                </div>
+                            </article>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- PUBLICATIONS SECTION -->
+                <section id="publications" class="py-24 sm:py-28 px-5 sm:px-8">
+                    <div class="max-w-5xl mx-auto">
+                        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
+                            <div>
+                                <p class="font-mono text-xs uppercase tracking-[0.22em] text-blue-300/80 mb-3">03 · Publications</p>
+                                <h2 class="font-serif text-3xl sm:text-4xl text-slate-50">Selected Papers</h2>
+                                <p class="text-xs font-mono text-slate-500 mt-2">Sample placeholder bibliography — replace with your own citations.</p>
+                            </div>
+
+                            <!-- Subtle topic filter pills -->
+                            <div class="flex flex-wrap gap-1.5" role="group" aria-label="Filter publications by topic">
+                                <button type="button" data-pub-filter="all" class="pub-filter-btn px-3 py-1.5 rounded-full text-xs font-mono bg-blue-300/15 text-blue-200 border border-blue-300/30 transition-colors">All</button>
+                                <button type="button" data-pub-filter="galaxies" class="pub-filter-btn px-3 py-1.5 rounded-full text-xs font-mono text-slate-400 border border-slate-800 hover:border-slate-600 hover:text-slate-200 transition-colors">Galaxies</button>
+                                <button type="button" data-pub-filter="exoplanets" class="pub-filter-btn px-3 py-1.5 rounded-full text-xs font-mono text-slate-400 border border-slate-800 hover:border-slate-600 hover:text-slate-200 transition-colors">Exoplanets</button>
+                                <button type="button" data-pub-filter="surveys" class="pub-filter-btn px-3 py-1.5 rounded-full text-xs font-mono text-slate-400 border border-slate-800 hover:border-slate-600 hover:text-slate-200 transition-colors">Surveys</button>
+                            </div>
+                        </div>
+
+                        <div id="pub-list" class="space-y-4">
+                            <!-- Paper 1 -->
+                            <article data-topic="galaxies" class="pub-item astro-card rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-start gap-4">
+                                <span class="font-mono text-xs text-blue-300/90 shrink-0 pt-1">2026</span>
+                                <div class="flex-1">
+                                    <h3 class="font-serif text-lg sm:text-xl text-slate-100 leading-snug">
+                                        Resolved Metallicity Gradients in Star-Forming Galaxies at z ≈ 3.4 from Near-Infrared IFU Spectroscopy
+                                    </h3>
+                                    <p class="text-sm text-slate-400 mt-1.5">
+                                        <strong class="text-slate-200 font-medium">Vance, J.</strong>, Kovács, E., Alvarez, M., &amp; Sato, K.
+                                    </p>
+                                    <p class="font-mono text-xs text-slate-500 mt-1">
+                                        The Astrophysical Journal, 964, 118 &nbsp;·&nbsp; arXiv:2601.04812
+                                    </p>
+                                    <div class="flex flex-wrap gap-2 mt-3.5">
+                                        <a href="#" class="font-mono text-[11px] px-2.5 py-1 rounded-full border border-slate-700 text-slate-300 hover:border-blue-300/60 hover:text-blue-200 transition-colors">arXiv</a>
+                                        <a href="#" class="font-mono text-[11px] px-2.5 py-1 rounded-full border border-slate-700 text-slate-300 hover:border-blue-300/60 hover:text-blue-200 transition-colors">ADS</a>
+                                        <a href="#" class="font-mono text-[11px] px-2.5 py-1 rounded-full border border-slate-700 text-slate-300 hover:border-blue-300/60 hover:text-blue-200 transition-colors">PDF</a>
+                                    </div>
+                                </div>
+                            </article>
+
+                            <!-- Paper 2 -->
+                            <article data-topic="exoplanets" class="pub-item astro-card rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-start gap-4">
+                                <span class="font-mono text-xs text-blue-300/90 shrink-0 pt-1">2025</span>
+                                <div class="flex-1">
+                                    <h3 class="font-serif text-lg sm:text-xl text-slate-100 leading-snug">
+                                        High-Dispersion Transmission Spectroscopy of a Temperate Sub-Neptune: Constraints on Water and Haze Opacity
+                                    </h3>
+                                    <p class="text-sm text-slate-400 mt-1.5">
+                                        <strong class="text-slate-200 font-medium">Vance, J.</strong>, Lindqvist, S., &amp; Patel, R.
+                                    </p>
+                                    <p class="font-mono text-xs text-slate-500 mt-1">
+                                        Astronomy &amp; Astrophysics, 691, A42 &nbsp;·&nbsp; arXiv:2508.11204
+                                    </p>
+                                    <div class="flex flex-wrap gap-2 mt-3.5">
+                                        <a href="#" class="font-mono text-[11px] px-2.5 py-1 rounded-full border border-slate-700 text-slate-300 hover:border-blue-300/60 hover:text-blue-200 transition-colors">arXiv</a>
+                                        <a href="#" class="font-mono text-[11px] px-2.5 py-1 rounded-full border border-slate-700 text-slate-300 hover:border-blue-300/60 hover:text-blue-200 transition-colors">ADS</a>
+                                        <a href="#" class="font-mono text-[11px] px-2.5 py-1 rounded-full border border-slate-700 text-slate-300 hover:border-blue-300/60 hover:text-blue-200 transition-colors">PDF</a>
+                                    </div>
+                                </div>
+                            </article>
+
+                            <!-- Paper 3 -->
+                            <article data-topic="surveys" class="pub-item astro-card rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-start gap-4">
+                                <span class="font-mono text-xs text-blue-300/90 shrink-0 pt-1">2024</span>
+                                <div class="flex-1">
+                                    <h3 class="font-serif text-lg sm:text-xl text-slate-100 leading-snug">
+                                        SkyPipe v2: An Open-Source Photometric Calibration Framework for Multi-Epoch Wide-Field Optical Surveys
+                                    </h3>
+                                    <p class="text-sm text-slate-400 mt-1.5">
+                                        Nagy, D., <strong class="text-slate-200 font-medium">Vance, J.</strong>, &amp; Chen, L.
+                                    </p>
+                                    <p class="font-mono text-xs text-slate-500 mt-1">
+                                        Publications of the Astronomical Society of the Pacific, 136, 094501
+                                    </p>
+                                    <div class="flex flex-wrap gap-2 mt-3.5">
+                                        <a href="#" class="font-mono text-[11px] px-2.5 py-1 rounded-full border border-slate-700 text-slate-300 hover:border-blue-300/60 hover:text-blue-200 transition-colors">arXiv</a>
+                                        <a href="#" class="font-mono text-[11px] px-2.5 py-1 rounded-full border border-slate-700 text-slate-300 hover:border-blue-300/60 hover:text-blue-200 transition-colors">ADS</a>
+                                        <a href="#" class="font-mono text-[11px] px-2.5 py-1 rounded-full border border-slate-700 text-slate-300 hover:border-blue-300/60 hover:text-blue-200 transition-colors">Code</a>
+                                    </div>
+                                </div>
+                            </article>
+
+                            <!-- Paper 4 -->
+                            <article data-topic="galaxies" class="pub-item astro-card rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-start gap-4">
+                                <span class="font-mono text-xs text-blue-300/90 shrink-0 pt-1">2023</span>
+                                <div class="flex-1">
+                                    <h3 class="font-serif text-lg sm:text-xl text-slate-100 leading-snug">
+                                        Dust Attenuation and Ionization Conditions in Compact Dwarf Galaxies at Intermediate Redshift
+                                    </h3>
+                                    <p class="text-sm text-slate-400 mt-1.5">
+                                        <strong class="text-slate-200 font-medium">Vance, J.</strong> &amp; O’Connor, M.
+                                    </p>
+                                    <p class="font-mono text-xs text-slate-500 mt-1">
+                                        Monthly Notices of the Royal Astronomical Society, 521, 3092
+                                    </p>
+                                    <div class="flex flex-wrap gap-2 mt-3.5">
+                                        <a href="#" class="font-mono text-[11px] px-2.5 py-1 rounded-full border border-slate-700 text-slate-300 hover:border-blue-300/60 hover:text-blue-200 transition-colors">arXiv</a>
+                                        <a href="#" class="font-mono text-[11px] px-2.5 py-1 rounded-full border border-slate-700 text-slate-300 hover:border-blue-300/60 hover:text-blue-200 transition-colors">ADS</a>
+                                        <a href="#" class="font-mono text-[11px] px-2.5 py-1 rounded-full border border-slate-700 text-slate-300 hover:border-blue-300/60 hover:text-blue-200 transition-colors">PDF</a>
+                                    </div>
+                                </div>
+                            </article>
+                        </div>
+
+                        <div class="mt-8">
+                            <a href="#" class="inline-flex items-center gap-2 font-mono text-xs text-blue-300 hover:text-blue-200 transition-colors">
+                                View full bibliography on NASA ADS <span aria-hidden="true">→</span>
+                            </a>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- CONTACT SECTION -->
+                <section id="contact" class="py-24 sm:py-28 px-5 sm:px-8">
+                    <div class="max-w-5xl mx-auto">
+                        <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
+                            <div class="lg:col-span-5">
+                                <p class="font-mono text-xs uppercase tracking-[0.22em] text-blue-300/80 mb-3">04 · Contact</p>
+                                <h2 class="font-serif text-3xl sm:text-4xl text-slate-50 mb-4">Get in Touch</h2>
+                                <p class="text-sm sm:text-base text-slate-400 leading-relaxed mb-8">
+                                    Open to research collaborations, observing proposal discussions, student inquiries, and public speaking invitations.
+                                </p>
+
+                                <div class="space-y-5 text-sm">
+                                    <div>
+                                        <div class="font-mono text-[11px] uppercase tracking-wider text-slate-500 mb-1.5">Email</div>
+                                        <div class="flex flex-wrap items-center gap-2.5">
+                                            <!-- EDIT: Replace with your email -->
+                                            <a href="mailto:j.vance@astro-institute.org" class="text-slate-100 hover:text-blue-200 transition-colors">j.vance@astro-institute.org</a>
+                                            <button id="copy-email-btn" type="button" class="font-mono text-[11px] px-2.5 py-1 rounded-md border border-slate-700 text-slate-300 hover:border-blue-300/60 hover:text-blue-200 transition-colors">
+                                                Copy
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <div class="font-mono text-[11px] uppercase tracking-wider text-slate-500 mb-1.5">Office</div>
+                                        <p class="text-slate-300 leading-relaxed">
+                                            Institute for Astrophysics<br>
+                                            Observatory Hill, Building B, Room 312<br>
+                                            1121 Budapest, Hungary <span class="text-slate-500">(placeholder)</span>
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Minimal Contact Form -->
+                            <div class="lg:col-span-7">
+                                <form id="contact-form" class="astro-card rounded-2xl p-6 sm:p-8 space-y-5">
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                                        <div>
+                                            <label for="c-name" class="block font-mono text-[11px] uppercase tracking-wider text-slate-400 mb-2">Name</label>
+                                            <input id="c-name" type="text" required placeholder="Dr. Jane Doe" class="w-full rounded-lg bg-cosmos-950/70 border border-slate-700/80 px-3.5 py-2.5 text-sm text-slate-100 placeholder-slate-600 focus:outline-none focus:border-blue-300/70 transition-colors">
+                                        </div>
+                                        <div>
+                                            <label for="c-email" class="block font-mono text-[11px] uppercase tracking-wider text-slate-400 mb-2">Email</label>
+                                            <input id="c-email" type="email" required placeholder="you@university.edu" class="w-full rounded-lg bg-cosmos-950/70 border border-slate-700/80 px-3.5 py-2.5 text-sm text-slate-100 placeholder-slate-600 focus:outline-none focus:border-blue-300/70 transition-colors">
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label for="c-message" class="block font-mono text-[11px] uppercase tracking-wider text-slate-400 mb-2">Message</label>
+                                        <textarea id="c-message" rows="4" required placeholder="Write your message here..." class="w-full rounded-lg bg-cosmos-950/70 border border-slate-700/80 px-3.5 py-2.5 text-sm text-slate-100 placeholder-slate-600 focus:outline-none focus:border-blue-300/70 transition-colors resize-none"></textarea>
+                                    </div>
+                                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                        <button type="submit" class="px-6 py-2.5 rounded-full bg-slate-100 text-cosmos-950 text-sm font-medium hover:bg-blue-200 transition-colors">
+                                            Send Message
+                                        </button>
+                                        <span id="form-status" class="font-mono text-xs text-emerald-300 hidden">Message recorded locally (demo mode).</span>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- =============================================================
+                 VIEW 2: PHOTOGRAPHY (#photography)
+                 ============================================================= -->
+            <div id="view-photography" class="page-view px-5 sm:px-8 py-16 sm:py-24">
+                <div class="max-w-6xl mx-auto">
+                    <a href="#home" data-nav="home" class="inline-flex items-center gap-2 font-mono text-xs text-slate-400 hover:text-blue-200 transition-colors mb-8">
+                        ← Back to Home
+                    </a>
+
+                    <div class="max-w-2xl mb-10">
+                        <p class="font-mono text-xs uppercase tracking-[0.22em] text-blue-300/80 mb-3">Gallery</p>
+                        <h1 class="font-serif text-4xl sm:text-5xl text-slate-50 mb-4">Photography</h1>
+                        <p class="text-slate-400 text-sm sm:text-base leading-relaxed">
+                            Astrophotography, deep-sky imaging, and night skies from observing sites around the world. Click any frame to inspect exposure details.
+                        </p>
+                        <p class="font-mono text-[11px] text-slate-500 mt-3">
+                            Note: Procedural canvas previews are shown below so the gallery works offline — swap any item’s renderer with your personal .jpg / .webp files in the JS array.
+                        </p>
+                    </div>
+
+                    <!-- Category Filter Pills -->
+                    <div class="flex flex-wrap gap-2 mb-10" role="group" aria-label="Filter photography">
+                        <button type="button" data-photo-filter="all" class="photo-filter-btn px-4 py-1.5 rounded-full text-xs font-mono bg-blue-300/15 text-blue-200 border border-blue-300/30 transition-colors">All</button>
+                        <button type="button" data-photo-filter="deep-sky" class="photo-filter-btn px-4 py-1.5 rounded-full text-xs font-mono text-slate-400 border border-slate-800 hover:border-slate-600 hover:text-slate-200 transition-colors">Deep Sky</button>
+                        <button type="button" data-photo-filter="nightscapes" class="photo-filter-btn px-4 py-1.5 rounded-full text-xs font-mono text-slate-400 border border-slate-800 hover:border-slate-600 hover:text-slate-200 transition-colors">Nightscapes</button>
+                        <button type="button" data-photo-filter="observatories" class="photo-filter-btn px-4 py-1.5 rounded-full text-xs font-mono text-slate-400 border border-slate-800 hover:border-slate-600 hover:text-slate-200 transition-colors">Observatories</button>
+                    </div>
+
+                    <!-- Responsive Gallery Grid -->
+                    <div id="photo-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <!-- Rendered dynamically via JS with bespoke procedural canvases -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- =============================================================
+                 VIEW 3: JOURNEYS (#journeys)
+                 ============================================================= -->
+            <div id="view-journeys" class="page-view px-5 sm:px-8 py-16 sm:py-24">
+                <div class="max-w-5xl mx-auto">
+                    <a href="#home" data-nav="home" class="inline-flex items-center gap-2 font-mono text-xs text-slate-400 hover:text-blue-200 transition-colors mb-8">
+                        ← Back to Home
+                    </a>
+
+                    <div class="max-w-2xl mb-10">
+                        <p class="font-mono text-xs uppercase tracking-[0.22em] text-blue-300/80 mb-3">Observing Logbook</p>
+                        <h1 class="font-serif text-4xl sm:text-5xl text-slate-50 mb-4">Journeys</h1>
+                        <p class="text-slate-400 text-sm sm:text-base leading-relaxed">
+                            Field notes from observing runs, high-altitude observatories, and scientific expeditions.
+                        </p>
+                    </div>
+
+                    <!-- Summary Stat Strip -->
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-16">
+                        <div class="astro-card rounded-xl p-5">
+                            <div class="font-mono text-2xl sm:text-3xl text-slate-50">84</div>
+                            <div class="font-mono text-[11px] uppercase tracking-wider text-slate-500 mt-1">Observing Nights</div>
+                        </div>
+                        <div class="astro-card rounded-xl p-5">
+                            <div class="font-mono text-2xl sm:text-3xl text-slate-50">4</div>
+                            <div class="font-mono text-[11px] uppercase tracking-wider text-slate-500 mt-1">Continents</div>
+                        </div>
+                        <div class="astro-card rounded-xl p-5">
+                            <div class="font-mono text-2xl sm:text-3xl text-slate-50">6</div>
+                            <div class="font-mono text-[11px] uppercase tracking-wider text-slate-500 mt-1">Major Facilities</div>
+                        </div>
+                        <div class="astro-card rounded-xl p-5">
+                            <div class="font-mono text-2xl sm:text-3xl text-blue-200">5,058<span class="text-base text-slate-400"> m</span></div>
+                            <div class="font-mono text-[11px] uppercase tracking-wider text-slate-500 mt-1">Highest Altitude</div>
+                        </div>
+                    </div>
+
+                    <!-- Vertical Timeline -->
+                    <div class="relative pl-7 sm:pl-10 space-y-10 before:content-[''] before:absolute before:left-[9px] sm:before:left-[13px] before:top-2 before:bottom-2 before:w-px before:bg-gradient-to-b before:from-blue-300/60 before:via-slate-700/60 before:to-transparent">
+
+                        <!-- Entry 1 -->
+                        <article class="relative">
+                            <span class="absolute -left-[25px] sm:-left-[34px] top-6 w-3 h-3 rounded-full bg-blue-300 shadow-[0_0_12px_rgba(147,197,253,0.85)]"></span>
+                            <div class="astro-card rounded-2xl p-6 sm:p-7">
+                                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                                    <span class="font-mono text-xs text-blue-300">Spring 2026</span>
+                                    <span class="font-mono text-[11px] text-slate-400">24°37′38″S 70°24′15″W · 2,635 m</span>
+                                </div>
+                                <h2 class="font-serif text-2xl text-slate-100 mb-1">Cerro Paranal Observatory (VLT), Chile</h2>
+                                <p class="font-mono text-xs text-slate-500 mb-3">Facility: UT4 Yepun · MUSE IFU Spectrograph</p>
+                                <p class="text-sm text-slate-300/90 leading-relaxed">
+                                    Five consecutive photometric nights under sub-0.6″ seeing in the Atacama Desert. Completed deep integral-field exposures of three high-redshift galaxy candidates while living at the Residencia.
+                                </p>
+                            </div>
+                        </article>
+
+                        <!-- Entry 2 -->
+                        <article class="relative">
+                            <span class="absolute -left-[25px] sm:-left-[34px] top-6 w-3 h-3 rounded-full bg-indigo-300 shadow-[0_0_10px_rgba(165,180,252,0.75)]"></span>
+                            <div class="astro-card rounded-2xl p-6 sm:p-7">
+                                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                                    <span class="font-mono text-xs text-blue-300">Autumn 2025</span>
+                                    <span class="font-mono text-[11px] text-slate-400">28°45′24″N 17°53′31″W · 2,396 m</span>
+                                </div>
+                                <h2 class="font-serif text-2xl text-slate-100 mb-1">Roque de los Muchachos, La Palma</h2>
+                                <p class="font-mono text-xs text-slate-500 mb-3">Facility: Nordic Optical Telescope · FIES</p>
+                                <p class="text-sm text-slate-300/90 leading-relaxed">
+                                    High-cadence optical spectroscopy above the Atlantic cloud inversion layer. Exceptional sky darkness and steady trade winds yielded pristine transit curves for a warm sub-Neptune target.
+                                </p>
+                            </div>
+                        </article>
+
+                        <!-- Entry 3 -->
+                        <article class="relative">
+                            <span class="absolute -left-[25px] sm:-left-[34px] top-6 w-3 h-3 rounded-full bg-amber-200 shadow-[0_0_10px_rgba(253,230,138,0.7)]"></span>
+                            <div class="astro-card rounded-2xl p-6 sm:p-7">
+                                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                                    <span class="font-mono text-xs text-blue-300">Winter 2025</span>
+                                    <span class="font-mono text-[11px] text-slate-400">19°49′20″N 155°28′30″W · 4,205 m</span>
+                                </div>
+                                <h2 class="font-serif text-2xl text-slate-100 mb-1">Maunakea Observatories, Hawaiʻi</h2>
+                                <p class="font-mono text-xs text-slate-500 mb-3">Facility: Remote summit operations from Hilo base</p>
+                                <p class="text-sm text-slate-300/90 leading-relaxed">
+                                    Acclimated at Hale Pōhaku before daytime instrument calibration checks near the summit. Captured near-infrared spectra through extraordinarily dry winter air overhead.
+                                </p>
+                            </div>
+                        </article>
+
+                        <!-- Entry 4 -->
+                        <article class="relative">
+                            <span class="absolute -left-[25px] sm:-left-[34px] top-6 w-3 h-3 rounded-full bg-slate-200 shadow-[0_0_10px_rgba(226,232,240,0.65)]"></span>
+                            <div class="astro-card rounded-2xl p-6 sm:p-7">
+                                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                                    <span class="font-mono text-xs text-blue-300">Summer 2024</span>
+                                    <span class="font-mono text-[11px] text-slate-400">23°01′44″S 67°45′18″W · 5,058 m</span>
+                                </div>
+                                <h2 class="font-serif text-2xl text-slate-100 mb-1">Chajnantor Plateau, Atacama</h2>
+                                <p class="font-mono text-xs text-slate-500 mb-3">Facility: High-Altitude Radio Array Visit &amp; Workshop</p>
+                                <p class="text-sm text-slate-300/90 leading-relaxed">
+                                    Site visit with supplemental oxygen to study millimeter-wave correlator operations and coordinate follow-up optical spectroscopy for sub-millimeter dusty galaxies.
+                                </p>
+                            </div>
+                        </article>
+
+                        <!-- Entry 5 -->
+                        <article class="relative">
+                            <span class="absolute -left-[25px] sm:-left-[34px] top-6 w-3 h-3 rounded-full bg-blue-200 shadow-[0_0_8px_rgba(191,219,254,0.6)]"></span>
+                            <div class="astro-card rounded-2xl p-6 sm:p-7">
+                                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                                    <span class="font-mono text-xs text-blue-300">Winter 2023</span>
+                                    <span class="font-mono text-[11px] text-slate-400">47°55′05″N 19°53′42″E · 964 m</span>
+                                </div>
+                                <h2 class="font-serif text-2xl text-slate-100 mb-1">Piszkéstető Mountain Station, Hungary</h2>
+                                <p class="font-mono text-xs text-slate-500 mb-3">Facility: 1 m RCC Telescope · Photometric Monitoring</p>
+                                <p class="text-sm text-slate-300/90 leading-relaxed">
+                                    Crisp snow-covered forests in the Mátra Mountains during a winter calibration run for our transient alert follow-up pipeline.
+                                </p>
+                            </div>
+                        </article>
+                    </div>
+                </div>
+            </div>
+
+            <!-- =============================================================
+                 VIEW 4: OUTREACH (#outreach)
+                 ============================================================= -->
+            <div id="view-outreach" class="page-view px-5 sm:px-8 py-16 sm:py-24">
+                <div class="max-w-5xl mx-auto">
+                    <a href="#home" data-nav="home" class="inline-flex items-center gap-2 font-mono text-xs text-slate-400 hover:text-blue-200 transition-colors mb-8">
+                        ← Back to Home
+                    </a>
+
+                    <div class="max-w-2xl mb-10">
+                        <p class="font-mono text-xs uppercase tracking-[0.22em] text-blue-300/80 mb-3">Public Engagement</p>
+                        <h1 class="font-serif text-4xl sm:text-5xl text-slate-50 mb-4">Outreach</h1>
+                        <p class="text-slate-400 text-sm sm:text-base leading-relaxed">
+                            Public lectures, science communication, school programs, and community stargazing nights.
+                        </p>
+                    </div>
+
+                    <!-- Filter Tabs -->
+                    <div class="flex flex-wrap gap-2 mb-10" role="group" aria-label="Filter outreach">
+                        <button type="button" data-outreach-filter="all" class="outreach-filter-btn px-4 py-1.5 rounded-full text-xs font-mono bg-blue-300/15 text-blue-200 border border-blue-300/30 transition-colors">All</button>
+                        <button type="button" data-outreach-filter="talks" class="outreach-filter-btn px-4 py-1.5 rounded-full text-xs font-mono text-slate-400 border border-slate-800 hover:border-slate-600 hover:text-slate-200 transition-colors">Talks</button>
+                        <button type="button" data-outreach-filter="media" class="outreach-filter-btn px-4 py-1.5 rounded-full text-xs font-mono text-slate-400 border border-slate-800 hover:border-slate-600 hover:text-slate-200 transition-colors">Articles &amp; Media</button>
+                        <button type="button" data-outreach-filter="events" class="outreach-filter-btn px-4 py-1.5 rounded-full text-xs font-mono text-slate-400 border border-slate-800 hover:border-slate-600 hover:text-slate-200 transition-colors">Workshops &amp; Events</button>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <article data-outreach="talks" class="outreach-item astro-card rounded-2xl p-6 flex flex-col">
+                            <div class="flex items-center justify-between gap-2 mb-3">
+                                <span class="font-mono text-[11px] px-2.5 py-0.5 rounded-full bg-blue-400/10 text-blue-200 border border-blue-300/20">Public Talk</span>
+                                <span class="font-mono text-xs text-slate-500">Oct 2026</span>
+                            </div>
+                            <h2 class="font-serif text-xl text-slate-100 mb-1.5">Reading Starlight: How We Measure Distant Worlds</h2>
+                            <p class="font-mono text-xs text-slate-500 mb-3">City Planetarium Evening Lecture Series</p>
+                            <p class="text-sm text-slate-400 leading-relaxed flex-1">
+                                An accessible visual tour of spectroscopy—explaining how tiny dips in starlight reveal water vapor, winds, and clouds hundreds of light-years away.
+                            </p>
+                            <div class="mt-5 pt-4 border-t border-slate-800/80 flex gap-3">
+                                <a href="#" class="font-mono text-xs text-blue-300 hover:text-blue-200">Watch Recording ↗</a>
+                                <a href="#" class="font-mono text-xs text-slate-400 hover:text-slate-200">Slides ↗</a>
+                            </div>
+                        </article>
+
+                        <article data-outreach="media" class="outreach-item astro-card rounded-2xl p-6 flex flex-col">
+                            <div class="flex items-center justify-between gap-2 mb-3">
+                                <span class="font-mono text-[11px] px-2.5 py-0.5 rounded-full bg-amber-300/10 text-amber-200 border border-amber-200/20">Article</span>
+                                <span class="font-mono text-xs text-slate-500">May 2026</span>
+                            </div>
+                            <h2 class="font-serif text-xl text-slate-100 mb-1.5">Why Quiet Skies Matter: Preserving Our Night Heritage</h2>
+                            <p class="font-mono text-xs text-slate-500 mb-3">European Science Review (Essay)</p>
+                            <p class="text-sm text-slate-400 leading-relaxed flex-1">
+                                Reflections from dark-sky reserves on light pollution, nocturnal ecosystems, and what humanity stands to lose if the Milky Way fades from view.
+                            </p>
+                            <div class="mt-5 pt-4 border-t border-slate-800/80">
+                                <a href="#" class="font-mono text-xs text-blue-300 hover:text-blue-200">Read Essay ↗</a>
+                            </div>
+                        </article>
+
+                        <article data-outreach="events" class="outreach-item astro-card rounded-2xl p-6 flex flex-col">
+                            <div class="flex items-center justify-between gap-2 mb-3">
+                                <span class="font-mono text-[11px] px-2.5 py-0.5 rounded-full bg-indigo-400/10 text-indigo-200 border border-indigo-300/20">Workshop</span>
+                                <span class="font-mono text-xs text-slate-500">Nov 2025</span>
+                            </div>
+                            <h2 class="font-serif text-xl text-slate-100 mb-1.5">High-School Python &amp; Telescope Data Lab</h2>
+                            <p class="font-mono text-xs text-slate-500 mb-3">Annual Young Astronomers Weekend</p>
+                            <p class="text-sm text-slate-400 leading-relaxed flex-1">
+                                Hands-on workshop guiding 30 students through real open-archive FITS images to measure asteroid motion and build color-magnitude diagrams.
+                            </p>
+                            <div class="mt-5 pt-4 border-t border-slate-800/80">
+                                <a href="#" class="font-mono text-xs text-blue-300 hover:text-blue-200">Notebooks &amp; Materials ↗</a>
+                            </div>
+                        </article>
+
+                        <article data-outreach="talks" class="outreach-item astro-card rounded-2xl p-6 flex flex-col">
+                            <div class="flex items-center justify-between gap-2 mb-3">
+                                <span class="font-mono text-[11px] px-2.5 py-0.5 rounded-full bg-blue-400/10 text-blue-200 border border-blue-300/20">Podcast</span>
+                                <span class="font-mono text-xs text-slate-500">Feb 2025</span>
+                            </div>
+                            <h2 class="font-serif text-xl text-slate-100 mb-1.5">Life Above 2,600 Meters: Inside Modern Observatories</h2>
+                            <p class="font-mono text-xs text-slate-500 mb-3">Episode 42 · Cosmic Dispatch Podcast</p>
+                            <p class="text-sm text-slate-400 leading-relaxed flex-1">
+                                A candid conversation on twilight routines, chasing clear weather windows, and how international teams collaborate across time zones.
+                            </p>
+                            <div class="mt-5 pt-4 border-t border-slate-800/80">
+                                <a href="#" class="font-mono text-xs text-blue-300 hover:text-blue-200">Listen to Episode ↗</a>
+                            </div>
+                        </article>
+                    </div>
+
+                    <!-- Closing Callout -->
+                    <div class="mt-14 astro-card rounded-2xl p-7 sm:p-9 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+                        <div>
+                            <h3 class="font-serif text-2xl text-slate-100 mb-1.5">Invite me for a talk, workshop, or interview</h3>
+                            <p class="text-sm text-slate-400">Available for schools, astronomy clubs, planetariums, and science festivals.</p>
+                        </div>
+                        <a href="#contact" data-anchor="contact" class="shrink-0 text-center px-6 py-2.5 rounded-full bg-slate-100 text-cosmos-950 text-sm font-medium hover:bg-blue-200 transition-colors">
+                            Contact Me
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- =================================================================
+             MINIMAL FOOTER
+             ================================================================= -->
+        <footer class="border-t border-slate-800/70 bg-cosmos-950/60 backdrop-blur-md py-8 px-5 sm:px-8 mt-auto">
+            <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+                <p>© <span id="footer-year"></span> Dr. Julian Vance. All rights reserved.</p>
+                <div class="flex flex-wrap items-center justify-center gap-5 font-mono">
+                    <a href="#home" data-nav="home" class="hover:text-slate-200 transition-colors">Home</a>
+                    <a href="#photography" data-nav="photography" class="hover:text-slate-200 transition-colors">Photography</a>
+                    <a href="#journeys" data-nav="journeys" class="hover:text-slate-200 transition-colors">Journeys</a>
+                    <a href="#outreach" data-nav="outreach" class="hover:text-slate-200 transition-colors">Outreach</a>
+                    <a href="#contact" data-anchor="contact" class="hover:text-slate-200 transition-colors">Contact</a>
+                </div>
+                <span class="font-mono text-[11px] flex items-center gap-1.5 text-slate-500">
+                    <span class="w-1.5 h-1.5 rounded-full bg-blue-300/70"></span>
+                    <span id="sky-status">Clear Sky · Parallax On</span>
+                </span>
+            </div>
+        </footer>
+    </div>
+
+    <!-- =================================================================
+         PHOTOGRAPHY LIGHTBOX MODAL
+         ================================================================= -->
+    <div id="lightbox-modal" role="dialog" aria-modal="true" aria-label="Astrophotography lightbox" class="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-8">
+        <button id="lb-close" type="button" aria-label="Close lightbox" class="absolute top-5 right-5 p-2.5 rounded-full bg-slate-900/80 border border-slate-700 text-slate-300 hover:text-white hover:border-slate-500 transition-colors">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M18 6L6 18M6 6l12 12" stroke-linecap="round"/></svg>
+        </button>
+
+        <button id="lb-prev" type="button" aria-label="Previous image" class="hidden sm:flex absolute left-6 p-3 rounded-full bg-slate-900/80 border border-slate-700 text-slate-300 hover:text-white hover:border-slate-500 transition-colors">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M15 18l-6-6 6-6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+
+        <div class="w-full max-w-4xl astro-card rounded-2xl overflow-hidden flex flex-col">
+            <div class="relative w-full aspect-[16/10] bg-cosmos-950">
+                <canvas id="lightbox-canvas" class="w-full h-full block"></canvas>
+            </div>
+            <div class="p-6 sm:p-7 flex flex-col md:flex-row md:items-start justify-between gap-6">
+                <div>
+                    <p id="lb-category" class="font-mono text-[11px] uppercase tracking-[0.2em] text-blue-300 mb-1"></p>
+                    <h3 id="lb-title" class="font-serif text-2xl sm:text-3xl text-slate-50 mb-2"></h3>
+                    <p id="lb-note" class="text-sm text-slate-400 leading-relaxed max-w-xl"></p>
+                </div>
+                <div class="shrink-0 font-mono text-xs text-slate-300 space-y-1.5 bg-cosmos-950/60 border border-slate-800 rounded-xl p-4 min-w-[230px]">
+                    <div><span class="text-slate-500">Optics:</span> <span id="lb-optics"></span></div>
+                    <div><span class="text-slate-500">Exposure:</span> <span id="lb-exposure"></span></div>
+                    <div><span class="text-slate-500">Site:</span> <span id="lb-site"></span></div>
+                    <div><span class="text-slate-500">Sky:</span> <span id="lb-bortle"></span></div>
+                    <div><span class="text-slate-500">Date:</span> <span id="lb-date"></span></div>
+                </div>
+            </div>
+            <!-- Mobile Prev/Next -->
+            <div class="flex sm:hidden items-center justify-between px-6 pb-5">
+                <button id="lb-prev-m" type="button" class="font-mono text-xs px-4 py-2 rounded-full border border-slate-700 text-slate-300">← Prev</button>
+                <button id="lb-next-m" type="button" class="font-mono text-xs px-4 py-2 rounded-full border border-slate-700 text-slate-300">Next →</button>
+            </div>
+        </div>
+
+        <button id="lb-next" type="button" aria-label="Next image" class="hidden sm:flex absolute right-6 p-3 rounded-full bg-slate-900/80 border border-slate-700 text-slate-300 hover:text-white hover:border-slate-500 transition-colors">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 18l6-6-6-6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+    </div>
+
+    <!-- Subtle Copy Toast -->
+    <div id="toast" role="status" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-slate-100 text-cosmos-950 font-mono text-xs shadow-xl">
+        Email copied to clipboard
+    </div>
+
+    <!-- =================================================================
+         VANILLA JAVASCRIPT: STARFIELD, ROUTING, DRAWER & GALLERY
+         ================================================================= -->
+    <script>
+        (function () {
+            'use strict';
+
+            // Footer Year
+            document.getElementById('footer-year').textContent = new Date().getFullYear();
+
+            const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const skyStatus = document.getElementById('sky-status');
+            if (prefersReducedMotion && skyStatus) {
+                skyStatus.textContent = 'Clear Sky · Reduced Motion';
+            }
+
+            /* =============================================================
+               1. STATIONARY TWINKLING + SCROLL-PARALLAX STARFIELD CANVAS
+               ============================================================= */
+            const canvas = document.getElementById('starfield-canvas');
+            const ctx = canvas.getContext('2d');
+
+            let cw = 0;
+            let ch = 0;
+            let dpr = 1;
+            let bufferY = 120; // Wrap buffer above/below viewport for seamless sky panning
+            let stars = [];
+            let currentScrollY = window.scrollY || 0;
+            let targetScrollY = currentScrollY;
+
+            // Realistic spectral color palette (RGB strings)
+            const SPECTRAL_COLORS = [
+                { r: 248, g: 250, b: 255, weight: 0.45 }, // Crisp white
+                { r: 205, g: 225, b: 255, weight: 0.25 }, // Soft blue-white
+                { r: 175, g: 208, b: 255, weight: 0.16 }, // Pale ice-blue
+                { r: 255, g: 238, b: 205, weight: 0.09 }, // Pale warm cream
+                { r: 255, g: 214, b: 158, weight: 0.05 }, // Rare pale amber/gold
+            ];
+
+            function pickSpectralColor() {
+                const rand = Math.random();
+                let acc = 0;
+                for (const c of SPECTRAL_COLORS) {
+                    acc += c.weight;
+                    if (rand <= acc) return c;
+                }
+                return SPECTRAL_COLORS[0];
+            }
+
+            function createStars() {
+                // Density proportional to viewport area, balanced for performance
+                const area = cw * ch;
+                const count = Math.min(480, Math.max(160, Math.floor(area / 4200)));
+                const wrapHeight = ch + bufferY * 2;
+                stars = [];
+
+                for (let i = 0; i < count; i++) {
+                    // 4 depth/magnitude layers: 0 = distant faint, 3 = foreground bright
+                    const rLayer = Math.random();
+                    let layer = 0;
+                    if (rLayer > 0.94) layer = 3;
+                    else if (rLayer > 0.78) layer = 2;
+                    else if (rLayer > 0.42) layer = 1;
+
+                    const parallax = [0.05, 0.12, 0.24, 0.40][layer];
+                    const radius =
+                        layer === 3 ? 1.45 + Math.random() * 0.75 :
+                        layer === 2 ? 0.95 + Math.random() * 0.55 :
+                        layer === 1 ? 0.65 + Math.random() * 0.35 :
+                                      0.45 + Math.random() * 0.25;
+
+                    const baseAlpha =
+                        layer === 3 ? 0.78 + Math.random() * 0.22 :
+                        layer === 2 ? 0.55 + Math.random() * 0.28 :
+                        layer === 1 ? 0.34 + Math.random() * 0.24 :
+                                      0.18 + Math.random() * 0.20;
+
+                    // Faint stars stay fairly steady; bright stars twinkle more noticeably
+                    const twinkleAmp =
+                        layer === 3 ? 0.28 + Math.random() * 0.22 :
+                        layer === 2 ? 0.16 + Math.random() * 0.16 :
+                        layer === 1 ? 0.08 + Math.random() * 0.10 :
+                                      0.04 + Math.random() * 0.06;
+
+                    const twinkleSpeed = 0.6 + Math.random() * (layer === 3 ? 2.1 : 1.4);
+                    const color = pickSpectralColor();
+
+                    stars.push({
+                        x: Math.random() * cw,
+                        y: Math.random() * wrapHeight,
+                        layer,
+                        parallax,
+                        radius,
+                        baseAlpha,
+                        twinkleAmp,
+                        twinkleSpeed,
+                        phase: Math.random() * Math.PI * 2,
+                        phase2: Math.random() * Math.PI * 2,
+                        color,
+                        hasHalo: layer === 3 && Math.random() > 0.35,
+                        scintillate: layer >= 2 && Math.random() > 0.65
+                    });
+                }
+            }
+
+            function resizeStarfield() {
+                dpr = Math.min(window.devicePixelRatio || 1, 2);
+                cw = window.innerWidth;
+                ch = window.innerHeight;
+                canvas.width = Math.floor(cw * dpr);
+                canvas.height = Math.floor(ch * dpr);
+                canvas.style.width = cw + 'px';
+                canvas.style.height = ch + 'px';
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                createStars();
+            }
+
+            window.addEventListener('resize', resizeStarfield, { passive: true });
+            window.addEventListener('scroll', () => {
+                targetScrollY = window.scrollY || 0;
+            }, { passive: true });
+
+            function renderStarfield(nowMs) {
+                const t = nowMs * 0.001;
+                const wrapHeight = ch + bufferY * 2;
+
+                // Smooth brief damping toward exact scroll position (zero drift when idle)
+                if (prefersReducedMotion) {
+                    currentScrollY = 0;
+                } else {
+                    const diff = targetScrollY - currentScrollY;
+                    if (Math.abs(diff) < 0.05) {
+                        currentScrollY = targetScrollY;
+                    } else {
+                        currentScrollY += diff * 0.16;
+                    }
+                }
+
+                ctx.clearRect(0, 0, cw, ch);
+
+                for (let i = 0; i < stars.length; i++) {
+                    const s = stars[i];
+
+                    // Scroll-linked Y position wrapped smoothly modulo wrapHeight
+                    const rawY = s.y - currentScrollY * s.parallax;
+                    let drawY = ((rawY % wrapHeight) + wrapHeight) % wrapHeight - bufferY;
+
+                    if (drawY < -12 || drawY > ch + 12) continue;
+
+                    // Organic in-place twinkling (composite sine waves)
+                    let alpha = s.baseAlpha;
+                    let cr = s.color.r, cg = s.color.g, cb = s.color.b;
+
+                    if (!prefersReducedMotion) {
+                        const wave =
+                            0.65 * Math.sin(t * s.twinkleSpeed + s.phase) +
+                            0.35 * Math.sin(t * (s.twinkleSpeed * 1.93) + s.phase2);
+                        alpha = s.baseAlpha + wave * s.twinkleAmp;
+                        alpha = Math.max(0.06, Math.min(1, alpha));
+
+                        // Subtle color scintillation on select brighter stars
+                        if (s.scintillate && wave > 0.65) {
+                            const shift = (wave - 0.65) * 38;
+                            cr = Math.min(255, cr + shift * 0.35);
+                            cb = Math.min(255, cb + shift);
+                        }
+                    }
+
+                    // Soft subtle halo only on brightest magnitude stars
+                    if (s.hasHalo) {
+                        const haloR = s.radius * 4.2;
+                        const grad = ctx.createRadialGradient(s.x, drawY, 0, s.x, drawY, haloR);
+                        grad.addColorStop(0, `rgba(${cr|0},${cg|0},${cb|0},${(alpha * 0.42).toFixed(3)})`);
+                        grad.addColorStop(0.4, `rgba(${cr|0},${cg|0},${cb|0},${(alpha * 0.12).toFixed(3)})`);
+                        grad.addColorStop(1, `rgba(${cr|0},${cg|0},${cb|0},0)`);
+                        ctx.fillStyle = grad;
+                        ctx.beginPath();
+                        ctx.arc(s.x, drawY, haloR, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+
+                    // Sharp pinpoint star core
+                    ctx.fillStyle = `rgba(${cr|0},${cg|0},${cb|0},${alpha.toFixed(3)})`;
+                    ctx.beginPath();
+                    ctx.arc(s.x, drawY, s.radius, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                if (!prefersReducedMotion) {
+                    requestAnimationFrame(renderStarfield);
+                }
+            }
+
+            /* =============================================================
+               2. HAMBURGER DRAWER & ACCESSIBLE CONTROLS
+               ============================================================= */
+            const menuToggle = document.getElementById('menu-toggle');
+            const drawerClose = document.getElementById('drawer-close');
+            const navDrawer = document.getElementById('nav-drawer');
+            const drawerBackdrop = document.getElementById('drawer-backdrop');
+
+            function setDrawerOpen(isOpen) {
+                menuToggle.setAttribute('aria-expanded', String(isOpen));
+                menuToggle.setAttribute('aria-label', isOpen ? 'Close navigation menu' : 'Open navigation menu');
+                navDrawer.classList.toggle('open', isOpen);
+                drawerBackdrop.classList.toggle('open', isOpen);
+                document.body.style.overflow = isOpen ? 'hidden' : '';
+            }
+
+            menuToggle.addEventListener('click', () => {
+                const expanded = menuToggle.getAttribute('aria-expanded') === 'true';
+                setDrawerOpen(!expanded);
+            });
+            drawerClose.addEventListener('click', () => setDrawerOpen(false));
+            drawerBackdrop.addEventListener('click', () => setDrawerOpen(false));
+
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    if (lightboxModal.classList.contains('open')) {
+                        closeLightbox();
+                    } else if (navDrawer.classList.contains('open')) {
+                        setDrawerOpen(false);
+                    }
+                }
+                if (lightboxModal.classList.contains('open')) {
+                    if (e.key === 'ArrowRight') stepLightbox(1);
+                    if (e.key === 'ArrowLeft') stepLightbox(-1);
+                }
+            });
+
+            /* =============================================================
+               3. SPA HASH ROUTING (#home, #photography, #journeys, #outreach)
+               ============================================================= */
+            const views = {
+                home: document.getElementById('view-home'),
+                photography: document.getElementById('view-photography'),
+                journeys: document.getElementById('view-journeys'),
+                outreach: document.getElementById('view-outreach'),
+            };
+            let currentView = 'home';
+
+            function showView(name, scrollToAnchor) {
+                if (!views[name]) name = 'home';
+                const changing = name !== currentView;
+                currentView = name;
+
+                Object.entries(views).forEach(([key, el]) => {
+                    if (key === name) {
+                        el.classList.add('active');
+                        requestAnimationFrame(() => el.classList.add('visible'));
+                    } else {
+                        el.classList.remove('visible');
+                        el.classList.remove('active');
+                    }
+                });
+
+                if (scrollToAnchor) {
+                    setTimeout(() => {
+                        const target = document.getElementById(scrollToAnchor);
+                        if (target) target.scrollIntoView({ behavior: 'smooth' });
+                    }, changing ? 80 : 0);
+                } else {
+                    window.scrollTo({ top: 0, behavior: 'instant' });
+                    targetScrollY = 0;
+                    currentScrollY = 0;
+                }
+
+                if (name === 'photography') {
+                    // Ensure procedural gallery canvases are drawn after becoming visible
+                    requestAnimationFrame(drawAllGalleryThumbnails);
+                }
+            }
+
+            // Intercept [data-nav] links
+            document.querySelectorAll('[data-nav]').forEach(link => {
+                link.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const dest = link.getAttribute('data-nav');
+                    setDrawerOpen(false);
+                    history.pushState(null, '', '#' + dest);
+                    showView(dest);
+                });
+            });
+
+            // Intercept [data-anchor] links (scroll to section inside #home)
+            document.querySelectorAll('[data-anchor]').forEach(link => {
+                link.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const anchor = link.getAttribute('data-anchor');
+                    setDrawerOpen(false);
+                    history.pushState(null, '', '#' + anchor);
+                    showView('home', anchor);
+                });
+            });
+
+            function handleHash() {
+                const hash = (window.location.hash || '#home').replace('#', '').toLowerCase();
+                if (hash === 'photography' || hash === 'journeys' || hash === 'outreach' || hash === 'home') {
+                    showView(hash);
+                } else if (['about', 'research', 'publications', 'contact'].includes(hash)) {
+                    showView('home', hash);
+                } else {
+                    showView('home');
+                }
+            }
+            window.addEventListener('hashchange', handleHash);
+
+            /* =============================================================
+               4. PUBLICATIONS & OUTREACH FILTERS + CONTACT UTILITIES
+               ============================================================= */
+            function setupFilter(btnSelector, itemSelector, btnAttr, itemAttr) {
+                const buttons = document.querySelectorAll(btnSelector);
+                const items = document.querySelectorAll(itemSelector);
+                buttons.forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const filter = btn.getAttribute(btnAttr);
+                        buttons.forEach(b => {
+                            const active = b === btn;
+                            b.className = active
+                                ? b.className.replace(/text-slate-400|border-slate-800/g, '').trim() + ' bg-blue-300/15 text-blue-200 border-blue-300/30'
+                                : b.className.replace(/bg-blue-300\/15|text-blue-200|border-blue-300\/30/g, '').trim() + ' text-slate-400 border-slate-800';
+                        });
+                        items.forEach(item => {
+                            const match = filter === 'all' || item.getAttribute(itemAttr) === filter;
+                            item.style.display = match ? '' : 'none';
+                        });
+                    });
+                });
+            }
+            setupFilter('.pub-filter-btn', '.pub-item', 'data-pub-filter', 'data-topic');
+            setupFilter('.outreach-filter-btn', '.outreach-item', 'data-outreach-filter', 'data-outreach');
+
+            // Copy email to clipboard + Toast
+            const copyBtn = document.getElementById('copy-email-btn');
+            const toast = document.getElementById('toast');
+            let toastTimer;
+
+            copyBtn.addEventListener('click', () => {
+                const email = 'j.vance@astro-institute.org';
+                const ta = document.createElement('textarea');
+                ta.value = email;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                try { document.execCommand('copy'); } catch (err) {}
+                document.body.removeChild(ta);
+
+                toast.classList.add('show');
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => toast.classList.remove('show'), 2200);
+            });
+
+            // Demo contact form submit
+            const contactForm = document.getElementById('contact-form');
+            const formStatus = document.getElementById('form-status');
+            contactForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                formStatus.classList.remove('hidden');
+                contactForm.reset();
+                setTimeout(() => formStatus.classList.add('hidden'), 4500);
+            });
+
+            /* =============================================================
+               5. PROCEDURAL ASTROPHOTOGRAPHY GALLERY & LIGHTBOX
+               ============================================================= */
+            // EDIT: Replace or extend these entries with your personal captures
+            const PHOTOS = [
+                {
+                    id: 'nebula',
+                    title: 'Veil of Ionized Gas',
+                    category: 'deep-sky',
+                    categoryLabel: 'Deep Sky',
+                    site: 'La Palma, Canary Islands',
+                    exposureTag: '6.5h SHO',
+                    optics: '130mm f/7 APO Refractor',
+                    exposure: '78 × 300s @ ISO 800 (Hα/OIII)',
+                    bortle: 'Class 2 (SQM 21.8)',
+                    date: 'October 2025',
+                    note: 'A faint emission nebula glowing in ionized oxygen (teal) and hydrogen (warm amber), threaded with dark molecular dust lanes.'
+                },
+                {
+                    id: 'galaxy',
+                    title: 'Spiral Island Universe',
+                    category: 'deep-sky',
+                    categoryLabel: 'Deep Sky',
+                    site: 'Atacama Desert, Chile',
+                    exposureTag: '8.2h LRGB',
+                    optics: '200mm f/4 Newtonian Astrograph',
+                    exposure: '98 × 300s LRGB combined',
+                    bortle: 'Class 1 (SQM 22.0)',
+                    date: 'March 2026',
+                    note: 'Inclined grand-design spiral galaxy displaying a golden evolved stellar core and star-forming knots scattered along blue outer arms.'
+                },
+                {
+                    id: 'milkyway',
+                    title: 'Galactic Arch Over the Dome',
+                    category: 'nightscapes',
+                    categoryLabel: 'Nightscapes',
+                    site: 'Cerro Paranal Ridge, Chile',
+                    exposureTag: '25s · f/1.8',
+                    optics: '24mm f/1.8 Prime Lens',
+                    exposure: '12-frame tracked pano · ISO 3200',
+                    bortle: 'Class 1 (SQM 21.9)',
+                    date: 'April 2026',
+                    note: 'The core of the Milky Way rising cleanly above the mountain horizon as the observatory dome sits quietly in silhouette.'
+                },
+                {
+                    id: 'eclipse',
+                    title: 'Totality Corona Ring',
+                    category: 'nightscapes',
+                    categoryLabel: 'Nightscapes',
+                    site: 'Northern Expedition Site',
+                    exposureTag: 'HDR Stack',
+                    optics: '400mm f/5.6 Telephoto',
+                    exposure: '1/2000s – 2s bracketed HDR',
+                    bortle: 'Daytime Totality',
+                    date: 'April 2024',
+                    note: 'Silky coronal streamers fanning out around the lunar silhouette during the brief minutes of total solar eclipse.'
+                },
+                {
+                    id: 'cluster',
+                    title: 'Ancient Globular Core',
+                    category: 'deep-sky',
+                    categoryLabel: 'Deep Sky',
+                    site: 'Mátra Mountains, Hungary',
+                    exposureTag: '3.0h RGB',
+                    optics: '150mm f/5 Reflector',
+                    exposure: '60 × 180s @ ISO 1600',
+                    bortle: 'Class 3 (SQM 21.4)',
+                    date: 'July 2025',
+                    note: 'Hundreds of thousands of ancient stars bound tightly by gravity into a luminous spherical swarm on the outskirts of our galaxy.'
+                },
+                {
+                    id: 'twilight',
+                    title: 'Domes at Astronomical Dusk',
+                    category: 'observatories',
+                    categoryLabel: 'Observatories',
+                    site: 'Roque de los Muchachos',
+                    exposureTag: '4s · f/4',
+                    optics: '50mm f/1.4 Lens',
+                    exposure: '4s single frame · ISO 400',
+                    bortle: 'Twilight Gradient',
+                    date: 'September 2025',
+                    note: 'As the Belt of Venus rises in violet and amber tones, the observatory domes open their shutters to equalize with the cold mountain air.'
+                }
+            ];
+
+            // Deterministic pseudo-random helper for consistent artworks
+            function seededRand(seed) {
+                let s = seed;
+                return function () {
+                    s = (s * 16807) % 2147483647;
+                    return (s - 1) / 2147483646;
+                };
+            }
+
+            function drawAstroArtwork(targetCanvas, kind) {
+                const rect = targetCanvas.getBoundingClientRect();
+                const w = Math.max(320, Math.floor(rect.width || 640));
+                const h = Math.max(200, Math.floor(rect.height || 400));
+                const dprLocal = Math.min(window.devicePixelRatio || 1, 2);
+                targetCanvas.width = w * dprLocal;
+                targetCanvas.height = h * dprLocal;
+                const c = targetCanvas.getContext('2d');
+                c.setTransform(dprLocal, 0, 0, dprLocal, 0, 0);
+
+                const rand = seededRand(kind.charCodeAt(0) * 997 + kind.length * 131);
+
+                // Base deep-space background
+                c.fillStyle = '#04070f';
+                c.fillRect(0, 0, w, h);
+
+                const drawStars = (n, maxR = 1.4, tint = '240,246,255') => {
+                    for (let i = 0; i < n; i++) {
+                        const x = rand() * w;
+                        const y = rand() * h;
+                        const r = 0.35 + Math.pow(rand(), 3) * maxR;
+                        const a = 0.25 + rand() * 0.75;
+                        c.fillStyle = `rgba(${tint},${a.toFixed(2)})`;
+                        c.beginPath();
+                        c.arc(x, y, r, 0, Math.PI * 2);
+                        c.fill();
+                    }
+                };
+
+                if (kind === 'nebula') {
+                    // Teal & amber emission nebula with layered glows and subtle dust
+                    const bg = c.createLinearGradient(0, 0, w, h);
+                    bg.addColorStop(0, '#040812');
+                    bg.addColorStop(0.5, '#07131d');
+                    bg.addColorStop(1, '#09070d');
+                    c.fillStyle = bg;
+                    c.fillRect(0, 0, w, h);
+
+                    const blobs = [
+                        { x: w * 0.38, y: h * 0.48, r: w * 0.34, col: '20,184,166,0.22' },
+                        { x: w * 0.62, y: h * 0.45, r: w * 0.30, col: '245,158,11,0.20' },
+                        { x: w * 0.50, y: h * 0.52, r: w * 0.20, col: '56,189,248,0.24' },
+                        { x: w * 0.30, y: h * 0.62, r: w * 0.22, col: '99,102,241,0.16' },
+                        { x: w * 0.72, y: h * 0.35, r: w * 0.22, col: '251,146,60,0.15' }
+                    ];
+                    c.globalCompositeOperation = 'screen';
+                    blobs.forEach(b => {
+                        const g = c.createRadialGradient(b.x, b.y, 0, b.x, b.y, b.r);
+                        g.addColorStop(0, `rgba(${b.col})`);
+                        g.addColorStop(1, 'rgba(0,0,0,0)');
+                        c.fillStyle = g;
+                        c.beginPath();
+                        c.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+                        c.fill();
+                    });
+                    c.globalCompositeOperation = 'source-over';
+                    // Subtle dust lane
+                    c.strokeStyle = 'rgba(4,7,14,0.65)';
+                    c.lineWidth = h * 0.06;
+                    c.lineCap = 'round';
+                    c.beginPath();
+                    c.moveTo(w * 0.15, h * 0.72);
+                    c.bezierCurveTo(w * 0.4, h * 0.45, w * 0.55, h * 0.60, w * 0.88, h * 0.28);
+                    c.stroke();
+                    drawStars(180, 1.7);
+
+                } else if (kind === 'galaxy') {
+                    drawStars(120, 1.2);
+                    c.save();
+                    c.translate(w * 0.5, h * 0.5);
+                    c.rotate(-0.34);
+                    c.scale(1, 0.44);
+
+                    // Outer blue disk glow
+                    const disk = c.createRadialGradient(0, 0, 0, 0, 0, w * 0.42);
+                    disk.addColorStop(0, 'rgba(255,235,190,0.85)');
+                    disk.addColorStop(0.18, 'rgba(245,198,130,0.45)');
+                    disk.addColorStop(0.45, 'rgba(96,165,250,0.22)');
+                    disk.addColorStop(0.78, 'rgba(67,56,202,0.08)');
+                    disk.addColorStop(1, 'rgba(0,0,0,0)');
+                    c.fillStyle = disk;
+                    c.beginPath();
+                    c.arc(0, 0, w * 0.42, 0, Math.PI * 2);
+                    c.fill();
+
+                    // Spiral arms
+                    for (let arm = 0; arm < 2; arm++) {
+                        for (let i = 0; i < 160; i++) {
+                            const frac = i / 160;
+                            const angle = frac * Math.PI * 3.1 + arm * Math.PI;
+                            const dist = frac * w * 0.36;
+                            const spread = (rand() - 0.5) * 18 * (0.4 + frac);
+                            const px = Math.cos(angle) * dist + spread;
+                            const py = Math.sin(angle) * dist + spread;
+                            const rr = 1.5 + rand() * 5;
+                            c.fillStyle = frac < 0.25
+                                ? `rgba(254,240,199,${0.25 * (1 - frac)})`
+                                : `rgba(147,197,253,${0.22 * (1 - frac * 0.7)})`;
+                            c.beginPath();
+                            c.arc(px, py, rr, 0, Math.PI * 2);
+                            c.fill();
+                        }
+                    }
+                    c.restore();
+
+                } else if (kind === 'milkyway') {
+                    const sky = c.createLinearGradient(0, 0, 0, h);
+                    sky.addColorStop(0, '#040711');
+                    sky.addColorStop(0.65, '#0b1428');
+                    sky.addColorStop(1, '#121b30');
+                    c.fillStyle = sky;
+                    c.fillRect(0, 0, w, h);
+
+                    // Milky Way diagonal arch
+                    c.save();
+                    c.globalCompositeOperation = 'screen';
+                    for (let i = 0; i < 45; i++) {
+                        const f = i / 44;
+                        const x = w * (0.05 + f * 0.9);
+                        const y = h * (0.62 - Math.sin(f * Math.PI) * 0.42);
+                        const r = w * (0.07 + rand() * 0.06);
+                        const g = c.createRadialGradient(x, y, 0, x, y, r);
+                        g.addColorStop(0, i % 3 === 0 ? 'rgba(252,211,77,0.09)' : 'rgba(147,197,253,0.11)');
+                        g.addColorStop(1, 'rgba(0,0,0,0)');
+                        c.fillStyle = g;
+                        c.beginPath();
+                        c.arc(x, y, r, 0, Math.PI * 2);
+                        c.fill();
+                    }
+                    c.restore();
+                    drawStars(220, 1.5);
+
+                    // Mountain ridge & observatory dome silhouette
+                    c.fillStyle = '#03050a';
+                    c.beginPath();
+                    c.moveTo(0, h);
+                    c.lineTo(0, h * 0.78);
+                    c.lineTo(w * 0.25, h * 0.70);
+                    c.lineTo(w * 0.52, h * 0.74);
+                    c.lineTo(w * 0.78, h * 0.66);
+                    c.lineTo(w, h * 0.76);
+                    c.lineTo(w, h);
+                    c.closePath();
+                    c.fill();
+
+                    // Dome silhouette
+                    c.beginPath();
+                    c.arc(w * 0.72, h * 0.68, w * 0.055, Math.PI, 0);
+                    c.lineTo(w * 0.775, h * 0.75);
+                    c.lineTo(w * 0.665, h * 0.75);
+                    c.closePath();
+                    c.fill();
+
+                } else if (kind === 'eclipse') {
+                    drawStars(70, 1.1);
+                    const cx = w * 0.5, cy = h * 0.5, r = Math.min(w, h) * 0.19;
+                    const corona = c.createRadialGradient(cx, cy, r * 0.9, cx, cy, r * 2.8);
+                    corona.addColorStop(0, 'rgba(255,248,230,0.9)');
+                    corona.addColorStop(0.18, 'rgba(220,235,255,0.42)');
+                    corona.addColorStop(0.45, 'rgba(147,197,253,0.14)');
+                    corona.addColorStop(1, 'rgba(0,0,0,0)');
+                    c.fillStyle = corona;
+                    c.beginPath();
+                    c.arc(cx, cy, r * 2.8, 0, Math.PI * 2);
+                    c.fill();
+
+                    // Dark lunar disk
+                    c.fillStyle = '#03050a';
+                    c.beginPath();
+                    c.arc(cx, cy, r, 0, Math.PI * 2);
+                    c.fill();
+
+                    // Subtle diamond ring flare
+                    const fx = cx + r * 0.71, fy = cy - r * 0.71;
+                    const flare = c.createRadialGradient(fx, fy, 0, fx, fy, r * 0.45);
+                    flare.addColorStop(0, 'rgba(255,255,255,0.95)');
+                    flare.addColorStop(0.3, 'rgba(254,240,138,0.45)');
+                    flare.addColorStop(1, 'rgba(0,0,0,0)');
+                    c.fillStyle = flare;
+                    c.beginPath();
+                    c.arc(fx, fy, r * 0.45, 0, Math.PI * 2);
+                    c.fill();
+
+                } else if (kind === 'cluster') {
+                    drawStars(80, 1.2);
+                    const cx = w * 0.5, cy = h * 0.5;
+                    const coreGlow = c.createRadialGradient(cx, cy, 0, cx, cy, Math.min(w, h) * 0.36);
+                    coreGlow.addColorStop(0, 'rgba(254,243,199,0.55)');
+                    coreGlow.addColorStop(0.35, 'rgba(226,232,240,0.18)');
+                    coreGlow.addColorStop(1, 'rgba(0,0,0,0)');
+                    c.fillStyle = coreGlow;
+                    c.beginPath();
+                    c.arc(cx, cy, Math.min(w, h) * 0.36, 0, Math.PI * 2);
+                    c.fill();
+
+                    for (let i = 0; i < 420; i++) {
+                        const angle = rand() * Math.PI * 2;
+                        const dist = Math.pow(rand(), 2.2) * Math.min(w, h) * 0.44;
+                        const sx = cx + Math.cos(angle) * dist;
+                        const sy = cy + Math.sin(angle) * dist;
+                        const sr = 0.4 + rand() * 1.45;
+                        const warm = rand() > 0.45;
+                        c.fillStyle = warm
+                            ? `rgba(255,236,195,${0.4 + rand() * 0.6})`
+                            : `rgba(215,232,255,${0.35 + rand() * 0.6})`;
+                        c.beginPath();
+                        c.arc(sx, sy, sr, 0, Math.PI * 2);
+                        c.fill();
+                    }
+
+                } else {
+                    // Twilight observatory domes
+                    const dusk = c.createLinearGradient(0, 0, 0, h);
+                    dusk.addColorStop(0, '#090e1f');
+                    dusk.addColorStop(0.45, '#221c3e');
+                    dusk.addColorStop(0.72, '#6b3a4f');
+                    dusk.addColorStop(0.88, '#c27b52');
+                    dusk.addColorStop(1, '#1a1118');
+                    c.fillStyle = dusk;
+                    c.fillRect(0, 0, w, h);
+
+                    drawStars(60, 1.2);
+
+                    // Ground ridge
+                    c.fillStyle = '#070a12';
+                    c.beginPath();
+                    c.moveTo(0, h);
+                    c.lineTo(0, h * 0.80);
+                    c.lineTo(w * 0.35, h * 0.72);
+                    c.lineTo(w * 0.65, h * 0.77);
+                    c.lineTo(w, h * 0.70);
+                    c.lineTo(w, h);
+                    c.closePath();
+                    c.fill();
+
+                    // Two dome silhouettes
+                    [
+                        { x: w * 0.32, y: h * 0.73, r: w * 0.068 },
+                        { x: w * 0.56, y: h * 0.76, r: w * 0.045 }
+                    ].forEach(d => {
+                        c.beginPath();
+                        c.arc(d.x, d.y, d.r, Math.PI, 0);
+                        c.lineTo(d.x + d.r, h * 0.86);
+                        c.lineTo(d.x - d.r, h * 0.86);
+                        c.closePath();
+                        c.fill();
+                    });
+                }
+            }
+
+            const photoGrid = document.getElementById('photo-grid');
+            function renderGallery(filter = 'all') {
+                photoGrid.innerHTML = '';
+                const list = filter === 'all' ? PHOTOS : PHOTOS.filter(p => p.category === filter);
+
+                list.forEach(photo => {
+                    const card = document.createElement('button');
+                    card.type = 'button';
+                    card.className = 'group astro-card rounded-2xl overflow-hidden text-left focus:outline-none focus:ring-2 focus:ring-blue-400/50 flex flex-col';
+                    card.innerHTML = `
+                        <div class="relative w-full aspect-[16/10] bg-cosmos-950 overflow-hidden">
+                            <canvas data-art="${photo.id}" class="w-full h-full block transition-transform duration-700 group-hover:scale-105"></canvas>
+                            <span class="absolute top-3 right-3 font-mono text-[10px] px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-sm border border-white/10 text-slate-200">${photo.exposureTag}</span>
+                        </div>
+                        <div class="p-5 flex-1 flex flex-col justify-between w-full">
+                            <div>
+                                <p class="font-mono text-[10px] uppercase tracking-[0.18em] text-blue-300/80 mb-1">${photo.categoryLabel}</p>
+                                <h3 class="font-serif text-xl text-slate-100 group-hover:text-blue-200 transition-colors">${photo.title}</h3>
+                            </div>
+                            <p class="font-mono text-[11px] text-slate-500 mt-3">${photo.site}</p>
+                        </div>
+                    `;
+                    card.addEventListener('click', () => openLightbox(photo.id));
+                    photoGrid.appendChild(card);
+                });
+
+                requestAnimationFrame(drawAllGalleryThumbnails);
+            }
+
+            function drawAllGalleryThumbnails() {
+                document.querySelectorAll('#photo-grid canvas[data-art]').forEach(cv => {
+                    drawAstroArtwork(cv, cv.getAttribute('data-art'));
+                });
+            }
+
+            // Photo filter buttons
+            document.querySelectorAll('.photo-filter-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const filter = btn.getAttribute('data-photo-filter');
+                    document.querySelectorAll('.photo-filter-btn').forEach(b => {
+                        const active = b === btn;
+                        b.className = active
+                            ? 'photo-filter-btn px-4 py-1.5 rounded-full text-xs font-mono bg-blue-300/15 text-blue-200 border border-blue-300/30 transition-colors'
+                            : 'photo-filter-btn px-4 py-1.5 rounded-full text-xs font-mono text-slate-400 border border-slate-800 hover:border-slate-600 hover:text-slate-200 transition-colors';
+                    });
+                    renderGallery(filter);
+                });
+            });
+
+            // Lightbox Logic
+            const lightboxModal = document.getElementById('lightbox-modal');
+            const lightboxCanvas = document.getElementById('lightbox-canvas');
+            let activePhotoIndex = 0;
+
+            function populateLightbox(photo) {
+                document.getElementById('lb-category').textContent = photo.categoryLabel;
+                document.getElementById('lb-title').textContent = photo.title;
+                document.getElementById('lb-note').textContent = photo.note;
+                document.getElementById('lb-optics').textContent = photo.optics;
+                document.getElementById('lb-exposure').textContent = photo.exposure;
+                document.getElementById('lb-site').textContent = photo.site;
+                document.getElementById('lb-bortle').textContent = photo.bortle;
+                document.getElementById('lb-date').textContent = photo.date;
+                requestAnimationFrame(() => drawAstroArtwork(lightboxCanvas, photo.id));
+            }
+
+            function openLightbox(photoId) {
+                activePhotoIndex = Math.max(0, PHOTOS.findIndex(p => p.id === photoId));
+                populateLightbox(PHOTOS[activePhotoIndex]);
+                lightboxModal.classList.add('open');
+                document.body.style.overflow = 'hidden';
+            }
+
+            function closeLightbox() {
+                lightboxModal.classList.remove('open');
+                document.body.style.overflow = '';
+            }
+
+            function stepLightbox(dir) {
+                activePhotoIndex = (activePhotoIndex + dir + PHOTOS.length) % PHOTOS.length;
+                populateLightbox(PHOTOS[activePhotoIndex]);
+            }
+
+            document.getElementById('lb-close').addEventListener('click', closeLightbox);
+            document.getElementById('lb-prev').addEventListener('click', () => stepLightbox(-1));
+            document.getElementById('lb-next').addEventListener('click', () => stepLightbox(1));
+            document.getElementById('lb-prev-m').addEventListener('click', () => stepLightbox(-1));
+            document.getElementById('lb-next-m').addEventListener('click', () => stepLightbox(1));
+            lightboxModal.addEventListener('click', (e) => {
+                if (e.target === lightboxModal) closeLightbox();
+            });
+
+            /* =============================================================
+               INITIALIZE ON LOAD
+               ============================================================= */
+            window.addEventListener('load', () => {
+                resizeStarfield();
+                renderGallery('all');
+                handleHash();
+                requestAnimationFrame(renderStarfield);
+            });
+        })();
+    </script>
 </body>
 </html>
